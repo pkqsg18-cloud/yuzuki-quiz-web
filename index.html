@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffb74d" />
+  <title>ゆずきクイズ</title>
+  <style>
+    :root {
+      --bg1: #fff3b0;
+      --bg2: #ffd6e7;
+      --bg3: #d6f5ff;
+      --card: #fffbf7;
+      --question-card: #fffbf2;
+      --primary: #ffb74d;
+      --primary-dark: #ef6c00;
+      --text-brown: #5d4037;
+      --selected: #64b5f6;
+      --choice: #ede7f6;
+      --correct: rgba(255, 0, 0, 0.7);
+      --button-blue: #4f8cff;
+      --button-gray: #b0bec5;
+      --white: #ffffff;
+      --black: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+      background: linear-gradient(to bottom, var(--bg1), var(--bg2), var(--bg3));
+      color: var(--text-brown);
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    #app {
+      min-height: 100vh;
+      padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom) 12px;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 520px;
+      min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      padding: 8px 0;
+    }
+
+    .center-screen {
+      justify-content: center;
+    }
+
+    .title {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      text-align: center;
+      margin: 0;
+    }
+
+    .subtitle {
+      font-size: 24px;
+      font-weight: 700;
+      color: #bf5a00;
+      text-align: center;
+      margin: 8px 0 0;
+    }
+
+    .score {
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      margin: 0 0 8px;
+    }
+
+    .question-card {
+      width: 100%;
+      background: var(--question-card);
+      border-radius: 20px;
+      padding: 14px;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 700;
+      color: #3e2723;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+      min-height: 160px;
+    }
+
+    .choice-btn {
+      border: none;
+      border-radius: 18px;
+      min-height: 72px;
+      padding: 8px;
+      background: var(--choice);
+      color: var(--black);
+      font-weight: 500;
+      text-align: center;
+      white-space: pre-line;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+      cursor: pointer;
+    }
+
+    .choice-btn.selected {
+      background: var(--selected);
+    }
+
+    .choice-btn.correct {
+      background: var(--correct);
+      color: var(--white);
+    }
+
+    .choice-btn:disabled {
+      opacity: 1;
+      cursor: default;
+    }
+
+    .image-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+      margin: 8px 0 12px;
+    }
+
+    .quiz-image {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      border-radius: 20px;
+      display: block;
+      background: rgba(255,255,255,0.16);
+    }
+
+    .large-symbol {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 120px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    .result-stack {
+      position: relative;
+      min-height: 175px;
+      margin-bottom: 10px;
+    }
+
+    .main-btn, .sub-btn {
+      border: none;
+      border-radius: 16px;
+      color: var(--white);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .main-btn {
+      width: 100%;
+      max-width: 280px;
+      height: 64px;
+      font-size: 24px;
+      background: var(--primary);
+      margin: 0 auto;
+    }
+
+    .answer-btn {
+      width: 55%;
+      min-width: 180px;
+      max-width: 240px;
+      height: 52px;
+      font-size: 18px;
+      background: var(--button-blue);
+      margin: 0 auto 10px;
+    }
+
+    .answer-btn:disabled {
+      background: #9e9e9e;
+      cursor: default;
+    }
+
+    .retire-btn {
+      width: 40%;
+      min-width: 140px;
+      max-width: 200px;
+      height: 48px;
+      font-size: 16px;
+      background: var(--button-gray);
+      margin: 0 auto;
+    }
+
+    .next-btn, .restart-btn {
+      width: 50%;
+      min-width: 180px;
+      max-width: 240px;
+      height: 50px;
+      font-size: 18px;
+      background: var(--button-blue);
+      margin: 0 auto;
+    }
+
+    .finish-card {
+      width: 100%;
+      background: var(--card);
+      border-radius: 24px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .finish-title {
+      font-size: 30px;
+      font-weight: 800;
+      color: #e65100;
+      margin: 0;
+    }
+
+    .finish-score {
+      font-size: 26px;
+      font-weight: 800;
+      color: #4e342e;
+      margin: 12px 0 16px;
+    }
+
+    .finish-message {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-brown);
+      margin: 12px 0 20px;
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .install-note {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: #6d4c41;
+      opacity: 0.9;
+    }
+
+    @media (max-width: 420px) {
+      .title { font-size: 32px; }
+      .subtitle { font-size: 21px; }
+      .question-card { font-size: 19px; }
+      .finish-title { font-size: 26px; }
+      .finish-score { font-size: 23px; }
+      .finish-message { font-size: 19px; }
+      .large-symbol { font-size: 100px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    const quizData = [
+      {
+        "id": 1,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕の名前は何でしょう",
+        "image": "q1",
+        "choices": ["柚希", "結月", "柚季", "優月"],
+        "answerIndex": 2
+      },
+      {
+        "id": 2,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕の生まれたとき身長は何でしょう",
+        "image": "q2",
+        "choices": ["45.1cm", "48.9cm", "50.5cm", "60.4cm"],
+        "answerIndex": 0
+      },
+      {
+        "id": 3,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕の生まれた体重は何でしょう",
+        "image": "q3",
+        "choices": ["1859g", "2334g", "2622g", "2958g"],
+        "answerIndex": 2
+      },
+      {
+        "id": 4,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕の生まれた日はいつでしょう",
+        "image": "q4",
+        "choices": ["2025/12/11", "2025/12/17", "2025/12/25", "2025/12/31"],
+        "answerIndex": 1
+      },
+      {
+        "id": 5,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕が生まれた場所はどこでしょう",
+        "image": "q5",
+        "choices": ["ディズニーランド", "順天堂大学病院", "佐野産婦人科", "自宅"],
+        "answerIndex": 1
+      },
+      {
+        "id": 6,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕が生まれた時間はいつでしょう",
+        "image": "q6",
+        "choices": ["明け方", "お昼時", "夕方", "夜"],
+        "answerIndex": 3
+      },
+      {
+        "id": 7,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕が新生児期に泣き止んだ曲は何でしょう",
+        "image": "q7",
+        "choices": ["超最強", "かわいいだけじゃだめですか", "NEW KAWAII", "ROSE(HANA）"],
+        "answerIndex": 0
+      },
+      {
+        "id": 8,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕の好きなおもちゃは何でしょう",
+        "image": "q8",
+        "choices": ["プーメリー", "アンパンマン\nメリー", "ポケモンメリー", "ディズニーメリー"],
+        "answerIndex": 1
+      },
+      {
+        "id": 9,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕の好きなミルクは何でしょう",
+        "image": "q9",
+        "choices": ["はいはい", "ほほえみ", "はぐくみ", "すこやか"],
+        "answerIndex": 1
+      },
+      {
+        "id": 10,
+        "enabled": true,
+        "mode": "beginner",
+        "question": "僕の好きな公園がどこでしょう",
+        "image": "q10",
+        "choices": ["代々木公園", "若潮公園\n（近所の公園）", "浦安市民公園", "お台場海浜公園"],
+        "answerIndex": 1
+      }
+    ];
+
+    const childPhotoNames = [
+      "child1", "child2", "child3", "child4",
+      "child5", "child6", "child7", "child8"
+    ];
+
+    const state = {
+      screen: "start",
+      quizList: quizData.filter(q => q.enabled),
+      currentIndex: 0,
+      score: 0,
+      selectedAnswerIndex: -1,
+      isCorrect: false,
+      isRetired: false,
+      startImageName: randomChildImage()
+    };
+
+    function randomChildImage() {
+      return childPhotoNames[Math.floor(Math.random() * childPhotoNames.length)];
+    }
+
+    function getCurrentQuiz() {
+      return state.quizList[state.currentIndex] ?? null;
+    }
+
+    function resetGameState() {
+      state.currentIndex = 0;
+      state.score = 0;
+      state.selectedAnswerIndex = -1;
+      state.isCorrect = false;
+      state.isRetired = false;
+    }
+
+    function startGame() {
+      state.quizList = quizData.filter(q => q.enabled);
+      resetGameState();
+      state.screen = state.quizList.length > 0 ? "quiz" : "finish";
+      render();
+    }
+
+    function submitAnswer() {
+      const currentQuiz = getCurrentQuiz();
+      if (!currentQuiz || state.selectedAnswerIndex === -1) return;
+
+      state.isCorrect = state.selectedAnswerIndex === currentQuiz.answerIndex;
+      if (state.isCorrect) state.score += 1;
+      state.screen = "result";
+      render();
+    }
+
+    function nextQuestion() {
+      state.selectedAnswerIndex = -1;
+      state.currentIndex += 1;
+      state.screen = state.currentIndex >= state.quizList.length ? "finish" : "quiz";
+      render();
+    }
+
+    function retireGame() {
+      state.isRetired = true;
+      state.screen = "finish";
+      render();
+    }
+
+    function restartGame() {
+      state.startImageName = randomChildImage();
+      state.screen = "start";
+      render();
+    }
+
+    function getFinishImageName() {
+      if (state.isRetired) return "retire";
+      if (state.quizList.length > 0 && state.score === state.quizList.length) return "result_perfect";
+      if (state.score >= 6 && state.score <= 9) return "result_6_9";
+      return "result_0_5";
+    }
+
+    function getFinishTitle() {
+      return state.isRetired ? "また あそんでね！" : "けっかはっぴょう！";
+    }
+
+    function getFinishMessage() {
+      if (state.isRetired) return "また ちょうせんしてね！";
+      if (state.quizList.length > 0 && state.score === state.quizList.length) return "ぜんもんせいかい！ すごい！";
+      if (state.score >= 6 && state.score <= 9) return "たくさん せいかい！ すごいね！";
+      return "つぎは もっと できるよ！";
+    }
+
+    function getChoiceFontSize(choice) {
+      const length = choice.length;
+      if (length >= 18) return "11px";
+      if (length >= 14) return "12px";
+      if (length >= 10) return "13px";
+      return "15px";
+    }
+
+function imageHtml(imageName, alt = "") {
+  return `<img class="quiz-image" src="./images/${imageName}.webp" alt="${escapeHtml(alt)}">`;
+}
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", "&#039;");
+    }
+
+    function choiceGridHtml({ choices, selectedIndex, answerIndex, enabled, showCorrectAnswer }) {
+      return `
+        <div class="choice-grid">
+          ${choices.map((choice, index) => {
+            const selectedClass = index === selectedIndex ? "selected" : "";
+            const correctClass = showCorrectAnswer && index === answerIndex ? "correct" : "";
+            const disabled = enabled ? "" : "disabled";
+            return `
+              <button
+                class="choice-btn ${selectedClass} ${correctClass}"
+                style="font-size:${getChoiceFontSize(choice)}"
+                ${disabled}
+                onclick="selectChoice(${index})"
+              >${escapeHtml(choice)}</button>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      const currentQuiz = getCurrentQuiz();
+
+      if (state.screen === "start") {
+        app.innerHTML = `
+          <div class="screen">
+            <h1 class="title">ゆずきクイズ</h1>
+            <div class="subtitle">クイズにちょうせん！</div>
+            <div style="height:12px"></div>
+            <button class="main-btn" onclick="startGame()">クイズスタート</button>
+            <div class="image-box">${imageHtml(state.startImageName, "スタート画像")}</div>
+            <div class="install-note">iPhoneでは Safari の共有 → ホーム画面に追加 でアプリ風に使えます</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.screen === "quiz" && currentQuiz) {
+        app.innerHTML = `
+          <div class="screen">
+            <p class="score">スコア：${state.score} / ${state.quizList.length}</p>
+            <div class="question-card">${escapeHtml(currentQuiz.question)}</div>
+            ${choiceGridHtml({
+              choices: currentQuiz.choices,
+              selectedIndex: state.selectedAnswerIndex,
+              answerIndex: currentQuiz.answerIndex,
+              enabled: true,
+              showCorrectAnswer: false
+            })}
+            <div class="image-box">${imageHtml(currentQuiz.image, currentQuiz.question)}</div>
+            <button class="sub-btn answer-btn" onclick="submitAnswer()" ${state.selectedAnswerIndex === -1 ? "disabled" : ""}>回答する</button>
+            <button class="sub-btn retire-btn" onclick="retireGame()">やめる</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.screen === "result" && currentQuiz) {
+        const symbol = state.isCorrect ? "〇" : "×";
+        const color = state.isCorrect ? "blue" : "red";
+        const resultImage = state.isCorrect ? "correct" : "wrong";
+
+        app.innerHTML = `
+          <div class="screen">
+            <p class="score">スコア：${state.score} / ${state.quizList.length}</p>
+            <div class="question-card">${escapeHtml(currentQuiz.question)}</div>
+            <div class="result-stack">
+              ${choiceGridHtml({
+                choices: currentQuiz.choices,
+                selectedIndex: -1,
+                answerIndex: currentQuiz.answerIndex,
+                enabled: false,
+                showCorrectAnswer: !state.isCorrect
+              })}
+              <div class="large-symbol" style="color:${color};">${symbol}</div>
+            </div>
+            <div class="image-box">${imageHtml(resultImage, "結果画像")}</div>
+            <button class="sub-btn next-btn" onclick="nextQuestion()">次へ</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.screen === "finish") {
+        app.innerHTML = `
+          <div class="screen center-screen">
+            <div class="finish-card">
+              <h2 class="finish-title">${getFinishTitle()}</h2>
+              <div class="finish-score">${state.score} / ${state.quizList.length} もんせいかい！</div>
+              <div class="image-box" style="min-height: 280px; margin: 0 0 12px;">${imageHtml(getFinishImageName(), "結果画像")}</div>
+              <div class="finish-message">${getFinishMessage()}</div>
+              <button class="sub-btn restart-btn" onclick="restartGame()">もういちど</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function selectChoice(index) {
+      if (state.screen !== "quiz") return;
+      state.selectedAnswerIndex = index;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
